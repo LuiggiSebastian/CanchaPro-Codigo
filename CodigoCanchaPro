@@ -83,27 +83,90 @@ CREATE TABLE AUDITORIA_ANULACIONES (
     FECHA_ANULACION DATE DEFAULT SYSDATE,
     USUARIO         VARCHAR2(100)
 );
-
-INSERT INTO ESTADO_RESERVA (ID_ESTADO, DESCRIPCION)
-VALUES (1, 'Confirmada');
-
-INSERT INTO ESTADO_RESERVA (ID_ESTADO, DESCRIPCION)
-VALUES (2, 'Anulada');
-
-INSERT INTO ESTADO_RESERVA (ID_ESTADO, DESCRIPCION)
-VALUES (3, 'Pendiente');
+/* ============================================================
+   PROYECTO: CANCHAPRO
+   DESDE ESTADOS DE RESERVA HASTA RESPALDO Y CONSULTAS APEX
+   ============================================================ */
 
 
-INSERT INTO ADMINISTRADOR (ID_ADMIN, NOMBRES, ROL)
-VALUES (10, 'Carlos Ramirez', 'Recepcionista');
+/* ============================================================
+   1. ESTADOS DE RESERVA
+   ============================================================ */
+
+INSERT INTO ESTADO_RESERVA (
+    ID_ESTADO,
+    DESCRIPCION
+)
+VALUES (
+    1,
+    'Confirmada'
+);
+
+INSERT INTO ESTADO_RESERVA (
+    ID_ESTADO,
+    DESCRIPCION
+)
+VALUES (
+    2,
+    'Anulada'
+);
+
+INSERT INTO ESTADO_RESERVA (
+    ID_ESTADO,
+    DESCRIPCION
+)
+VALUES (
+    3,
+    'Pendiente'
+);
 
 
-INSERT INTO CANCHA (ID_CANCHA, NOMBRE, TIPO_SUPERFICIE)
-VALUES (1, 'Cancha 1 - Futbol 7', 'Sintético');
+/* ============================================================
+   2. ADMINISTRADOR INICIAL
+   ============================================================ */
 
-INSERT INTO CANCHA (ID_CANCHA, NOMBRE, TIPO_SUPERFICIE)
-VALUES (2, 'Cancha 2 - Futbol 5', 'Losa');
+INSERT INTO ADMINISTRADOR (
+    ID_ADMIN,
+    NOMBRES,
+    ROL
+)
+VALUES (
+    10,
+    'Carlos Ramirez',
+    'Recepcionista'
+);
 
+
+/* ============================================================
+   3. CANCHAS INICIALES
+   ============================================================ */
+
+INSERT INTO CANCHA (
+    ID_CANCHA,
+    NOMBRE,
+    TIPO_SUPERFICIE
+)
+VALUES (
+    1,
+    'Cancha 1 - Futbol 7',
+    'Sintético'
+);
+
+INSERT INTO CANCHA (
+    ID_CANCHA,
+    NOMBRE,
+    TIPO_SUPERFICIE
+)
+VALUES (
+    2,
+    'Cancha 2 - Futbol 5',
+    'Losa'
+);
+
+
+/* ============================================================
+   4. CLIENTES INICIALES
+   ============================================================ */
 
 INSERT INTO CLIENTE (
     ID_CLIENTE,
@@ -132,6 +195,10 @@ VALUES (
 );
 
 
+/* ============================================================
+   5. RESERVA INICIAL
+   ============================================================ */
+
 INSERT INTO RESERVA (
     ID_RESERVA,
     ID_CLIENTE,
@@ -149,6 +216,10 @@ VALUES (
     60
 );
 
+
+/* ============================================================
+   6. DETALLE DE RESERVA INICIAL
+   ============================================================ */
 
 INSERT INTO DETALLE_RESERVA (
     ID_DETALLE,
@@ -168,6 +239,10 @@ VALUES (
 );
 
 
+/* ============================================================
+   7. COMPROBANTE INICIAL
+   ============================================================ */
+
 INSERT INTO COMPROBANTE (
     ID_COMPROBANTE,
     ID_RESERVA,
@@ -183,6 +258,12 @@ VALUES (
     60
 );
 
+COMMIT;
+
+
+/* ============================================================
+   8. ÍNDICES
+   ============================================================ */
 
 CREATE INDEX IDX_CLI_TIPO
 ON CLIENTE(ID_TIPO_CLIENTE);
@@ -205,6 +286,10 @@ ON DETALLE_RESERVA(ID_CANCHA);
 CREATE INDEX IDX_COMP_RES
 ON COMPROBANTE(ID_RESERVA);
 
+
+/* ============================================================
+   9. PROCEDIMIENTO PARA CREAR UNA RESERVA
+   ============================================================ */
 
 CREATE OR REPLACE PROCEDURE SP_CREAR_RESERVA (
     P_ID_RESERVA     IN NUMBER,
@@ -240,18 +325,28 @@ END SP_CREAR_RESERVA;
 /
 
 
+/* ============================================================
+   10. PRUEBA DEL PROCEDIMIENTO SP_CREAR_RESERVA
+   ============================================================ */
+
 BEGIN
     SP_CREAR_RESERVA(
-        1001,
-        101,
-        10,
-        1,
-        TO_DATE('20/07/2026', 'DD/MM/YYYY'),
-        80
+        P_ID_RESERVA     => 1001,
+        P_ID_CLIENTE     => 101,
+        P_ID_ADMIN       => 10,
+        P_ID_ESTADO      => 1,
+        P_FECHA_REGISTRO => TO_DATE('20/07/2026', 'DD/MM/YYYY'),
+        P_MONTO_TOTAL    => 80
     );
 END;
 /
 
+COMMIT;
+
+
+/* ============================================================
+   11. PROCEDIMIENTO PARA ANULAR UNA RESERVA
+   ============================================================ */
 
 CREATE OR REPLACE PROCEDURE SP_ANULAR_RESERVA (
     P_ID_RESERVA IN NUMBER
@@ -272,11 +367,23 @@ END SP_ANULAR_RESERVA;
 /
 
 
+/* ============================================================
+   12. EJEMPLO DE USO DE SP_ANULAR_RESERVA
+   ============================================================ */
+
+/*
 BEGIN
     SP_ANULAR_RESERVA(1000);
 END;
 /
 
+COMMIT;
+*/
+
+
+/* ============================================================
+   13. FUNCIÓN DE INGRESOS POR CLIENTE
+   ============================================================ */
 
 CREATE OR REPLACE FUNCTION FN_INGRESOS_CLIENTE (
     P_ID_CLIENTE IN NUMBER
@@ -296,9 +403,17 @@ END FN_INGRESOS_CLIENTE;
 /
 
 
+/* ============================================================
+   14. CONSULTA DE PRUEBA DE LA FUNCIÓN
+   ============================================================ */
+
 SELECT FN_INGRESOS_CLIENTE(100) AS INGRESOS_CLIENTE
 FROM DUAL;
 
+
+/* ============================================================
+   15. TRIGGER PARA VALIDAR EL MONTO
+   ============================================================ */
 
 CREATE OR REPLACE TRIGGER TRG_VALIDAR_MONTO
 BEFORE INSERT OR UPDATE OF MONTO_TOTAL
@@ -316,6 +431,10 @@ BEGIN
 END TRG_VALIDAR_MONTO;
 /
 
+
+/* ============================================================
+   16. TRIGGER PARA VALIDAR LAS HORAS
+   ============================================================ */
 
 CREATE OR REPLACE TRIGGER TRG_VALIDAR_HORAS
 BEFORE INSERT OR UPDATE OF HORA_INICIO, HORA_FIN
@@ -343,6 +462,10 @@ END TRG_VALIDAR_HORAS;
 /
 
 
+/* ============================================================
+   17. TRIGGER DE AUDITORÍA DE ANULACIONES
+   ============================================================ */
+
 CREATE OR REPLACE TRIGGER TRG_AUDITAR_ANULACION
 AFTER UPDATE OF ID_ESTADO
 ON RESERVA
@@ -365,6 +488,10 @@ BEGIN
 END TRG_AUDITAR_ANULACION;
 /
 
+
+/* ============================================================
+   18. TRIGGER PARA EVITAR CRUCES DE HORARIOS
+   ============================================================ */
 
 CREATE OR REPLACE TRIGGER TRG_VALIDAR_DISPONIBILIDAD
 FOR INSERT OR UPDATE OF
@@ -459,6 +586,10 @@ END TRG_VALIDAR_DISPONIBILIDAD;
 /
 
 
+/* ============================================================
+   19. VISTA DE RESERVAS COMPLETAS
+   ============================================================ */
+
 CREATE OR REPLACE VIEW RESERVAS_COMPLETAS AS
 SELECT
     R.ID_RESERVA,
@@ -484,17 +615,32 @@ LEFT JOIN CANCHA CA
     ON CA.ID_CANCHA = D.ID_CANCHA;
 
 
+/* ============================================================
+   20. CONSULTA DE LA VISTA
+   ============================================================ */
+
 SELECT *
 FROM RESERVAS_COMPLETAS
 ORDER BY ID_RESERVA;
 
 
-SELECT TRIGGER_NAME, STATUS
-FROM USER_TRIGGERS
-WHERE TRIGGER_NAME = 'TRG_VALIDAR_HORAS';
+/* ============================================================
+   21. CONSULTAS DE COMPROBACIÓN
+   ============================================================ */
+
+-- Tablas del esquema
+
+SELECT TABLE_NAME
+FROM USER_TABLES
+ORDER BY TABLE_NAME;
 
 
-SELECT OBJECT_NAME, OBJECT_TYPE, STATUS
+-- Procedimientos, funciones, triggers y vistas
+
+SELECT
+    OBJECT_NAME,
+    OBJECT_TYPE,
+    STATUS
 FROM USER_OBJECTS
 WHERE OBJECT_TYPE IN (
     'PROCEDURE',
@@ -502,14 +648,162 @@ WHERE OBJECT_TYPE IN (
     'TRIGGER',
     'VIEW'
 )
-ORDER BY OBJECT_TYPE, OBJECT_NAME;
+ORDER BY
+    OBJECT_TYPE,
+    OBJECT_NAME;
 
 
-SELECT NAME, TYPE, LINE, POSITION, TEXT
+-- Triggers registrados
+
+SELECT
+    TRIGGER_NAME,
+    TABLE_NAME,
+    STATUS
+FROM USER_TRIGGERS
+ORDER BY TRIGGER_NAME;
+
+
+-- Verificar el trigger de horas
+
+SELECT
+    TRIGGER_NAME,
+    STATUS
+FROM USER_TRIGGERS
+WHERE TRIGGER_NAME = 'TRG_VALIDAR_HORAS';
+
+
+-- Errores de compilación
+
+SELECT
+    NAME,
+    TYPE,
+    LINE,
+    POSITION,
+    TEXT
 FROM USER_ERRORS
-ORDER BY NAME, SEQUENCE;
+ORDER BY
+    NAME,
+    SEQUENCE;
 
+
+-- Clientes
+
+SELECT *
+FROM CLIENTE
+ORDER BY ID_CLIENTE;
+
+
+-- Administradores
+
+SELECT *
+FROM ADMINISTRADOR
+ORDER BY ID_ADMIN;
+
+
+-- Canchas
+
+SELECT *
+FROM CANCHA
+ORDER BY ID_CANCHA;
+
+
+-- Reservas
+
+SELECT *
+FROM RESERVA
+ORDER BY ID_RESERVA;
+
+
+-- Detalles de reserva
+
+SELECT *
+FROM DETALLE_RESERVA
+ORDER BY ID_DETALLE;
+
+
+-- Comprobantes
+
+SELECT *
+FROM COMPROBANTE
+ORDER BY ID_COMPROBANTE;
+
+
+-- Auditoría de anulaciones
 
 SELECT *
 FROM AUDITORIA_ANULACIONES
 ORDER BY ID_AUDITORIA;
+
+
+/* ============================================================
+   22. CONSULTA PARA EL DASHBOARD HOME DE APEX
+   ============================================================ */
+
+SELECT
+    'Clientes' AS TITULO,
+    COUNT(*) AS CANTIDAD,
+    'fa fa-users' AS ICONO
+FROM CLIENTE
+
+UNION ALL
+
+SELECT
+    'Canchas',
+    COUNT(*),
+    'fa fa-building'
+FROM CANCHA
+
+UNION ALL
+
+SELECT
+    'Reservas',
+    COUNT(*),
+    'fa fa-calendar'
+FROM RESERVA
+
+UNION ALL
+
+SELECT
+    'Comprobantes',
+    COUNT(*),
+    'fa fa-file-text'
+FROM COMPROBANTE;
+
+
+/* ============================================================
+   23. CONSULTAS LOV UTILIZADAS EN ORACLE APEX
+   ============================================================ */
+
+-- LOV para seleccionar clientes
+
+SELECT
+    NOMBRES || ' ' || APELLIDOS AS DISPLAY_VALUE,
+    ID_CLIENTE AS RETURN_VALUE
+FROM CLIENTE
+ORDER BY
+    NOMBRES,
+    APELLIDOS;
+
+
+-- LOV para seleccionar canchas
+
+SELECT
+    NOMBRE AS DISPLAY_VALUE,
+    ID_CANCHA AS RETURN_VALUE
+FROM CANCHA
+ORDER BY NOMBRE;
+
+
+-- LOV para seleccionar reservas en comprobantes
+
+SELECT
+    'Reserva ' || ID_RESERVA AS DISPLAY_VALUE,
+    ID_RESERVA AS RETURN_VALUE
+FROM RESERVA
+ORDER BY ID_RESERVA;
+
+
+
+
+
+
